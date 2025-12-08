@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幾何公差查詢器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .card {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .input-style {
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.5rem;
+            width: 100%;
+            box-sizing: border-box;
+            background-color: white;
+            transition: border-color 0.2s;
+        }
+        .input-style:focus {
+            border-color: #3b82f6;
+            outline: none;
+        }
+        .symbol-img-container {
+            /* Taller container for better visual presentation of the diagram */
+            height: 160px; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background-color: #f1f5f9; /* bg-gray-100 */
+        }
+        .symbol-img-container img {
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+        }
+        /* Custom style for the separator text to ensure background is white */
+        .separator-text-bg {
+             background-color: white;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6 border-b-4 border-blue-500 pb-2">幾何公差查詢器</h1>
+
+        <!-- Main Card Container -->
+        <div class="card bg-white p-6 rounded-xl space-y-6">
+
+            <!-- Tolerance Symbol Display (Image) - Visualization of the chosen type -->
+            <div id="symbolDisplay" class="symbol-img-container rounded-lg border border-gray-300">
+                <img id="tolerance-image" 
+                     src="uploaded:image_e3bc58.png-ce841f33-f85a-4e86-af5e-20857cae0091" 
+                     alt="同軸度與偏轉度示意圖"
+                     onerror="this.onerror=null; this.src='https://placehold.co/400x160/cbd5e1/475569?text=公差圖面載入失敗';"
+                >
+            </div>
+
+            <!-- Input Fields -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 1. 公差類型 -->
+                <div>
+                    <label for="toleranceType" class="block text-sm font-medium text-gray-700 mb-1">1. 幾何公差類型</label>
+                    <select id="toleranceType" class="input-style">
+                        <option value="">-- 請選擇公差類型 --</option>
+                        <option value="straightness_flatness">真直度與平面度</option>
+                        <option value="roundness_cylindricity">真圓度與圓柱度</option>
+                        <option value="parallelism_perpendicularity_angularity">平行度、垂直度與傾斜度</option>
+                        <option value="concentricity_symmetry_runout">同軸度、對稱度、偏轉度與總偏轉度</option>
+                    </select>
+                </div>
+
+                <!-- 2. 被測尺寸 -->
+                <div>
+                    <label for="measuredSize" class="block text-sm font-medium text-gray-700 mb-1">2. 被測尺寸 (mm)</label>
+                    <input type="number" id="measuredSize" min="0" max="2500" placeholder="請輸入數字" class="input-style">
+                    <p class="text-xs text-gray-500 mt-1">公差值查詢參數：L、d(D)、B。範圍：0~2500 mm</p>
+                </div>
+
+                <!-- 3. 推薦加工方式 -->
+                <div class="md:col-span-2">
+                    <label for="manufacturingMethod" class="block text-sm font-medium text-gray-700 mb-1">3. 推薦加工方式</label>
+                    <select id="manufacturingMethod" class="input-style" disabled>
+                        <!-- 預設提示詞：公差類型未選時的提示 -->
+                        <option value="">-- 請先選擇公差類型 --</option>
+                    </select>
+                </div>
+
+                <!-- 4. 推薦公差等級 (IT) -->
+                <div class="grid grid-cols-2 gap-4 md:col-span-2">
+                    <div>
+                        <label for="toleranceGrade" class="block text-sm font-medium text-gray-700 mb-1">4. 推薦公差等級 (IT)</label>
+                        <select id="toleranceGrade" class="input-style" disabled>
+                            <!-- 預設提示詞修改為「-- 請先選擇推薦加工方式 --」 -->
+                            <option value="">-- 請先選擇推薦加工方式 --</option>
+                        </select>
+                    </div>
+                    <!-- 5. 自選公差等級 (IT) -->
+                    <div>
+                        <label for="manualGrade" class="block text-sm font-medium text-gray-700 mb-1">5. 自選公差等級 (IT)</label>
+                        <select id="manualGrade" class="input-style">
+                            <option value="">-- 自由選擇公差等級 --</option>
+                            <!-- IT1 to IT12 will be populated by JS -->
+                        </select>
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Result Separator with Text (重疊在一起 and break the line) -->
+            <div class="flex items-center my-4">
+                <div class="flex-grow border-t-2 border-gray-300 border-dashed"></div>
+                <!-- Text size is set to text-xl, matching the h2 titles below -->
+                <span class="px-4 text-xl font-semibold text-gray-600 separator-text-bg relative z-10">結果</span>
+                <div class="flex-grow border-t-2 border-gray-300 border-dashed"></div>
+            </div>
+            
+            <!-- Result Display -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- 推薦公差值結果 -->
+                <div>
+                    <h2 class="text-xl font-semibold text-gray-800 mb-3 text-center">推薦公差值 (基於加工方式)</h2>
+                    <div id="resultDisplay" class="p-4 bg-blue-50 border-2 border-blue-200 rounded-lg text-center">
+                        <p class="text-3xl font-extrabold text-blue-600">
+                            <span id="toleranceValue">0.0000</span>
+                            <span class="text-xl ml-1">mm</span>
+                        </p>
+                        <p id="resultMessage" class="text-sm text-gray-600 mt-1">請選擇所有查詢參數以計算推薦公差值。</p>
+                    </div>
+                </div>
+
+                <!-- 自選公差值結果 -->
+                <div>
+                    <h2 class="text-xl font-semibold text-gray-800 mb-3 text-center">自選公差值 (基於自選等級)</h2>
+                    <div id="manualResultDisplay" class="p-4 bg-purple-50 border-2 border-purple-200 rounded-lg text-center">
+                        <p class="text-3xl font-extrabold text-purple-600">
+                            <span id="manualToleranceValue">0.0000</span>
+                            <span class="text-xl ml-1">mm</span>
+                        </p>
+                        <p id="manualResultMessage" class="text-sm text-gray-600 mt-1">請選擇公差類型、輸入尺寸並選擇自選公差等級。</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Data Structures Transcribed from Uploaded Images (μm values are used for internal calculation)
+        const toleranceData = {
+            types: {
+                straightness_flatness: '真直度與平面度',
+                roundness_cylindricity: '真圓度與圓柱度',
+                parallelism_perpendicularity_angularity: '平行度、垂直度與傾斜度',
+                concentricity_symmetry_runout: '同軸度、對稱度、偏轉度與總偏轉度',
+            },
+
+            // A. 加工方法與公差等級對照表 (Feasible Grades for Manufacturing Methods) - No change in data
+            manufacturingGrades: {
+                straightness_flatness: { // (表4-9)
+                    '刨(粗)': [8, 9, 10], '刨(細)': [6, 7], 
+                    '插(粗)': [8, 9, 10], '插(細)': [6, 7], 
+                    '銑(粗)': [9, 10, 11], '銑(細)': [7, 8], '銑(精)': [5, 6],
+                    '車(自動車_粗)': [8, 9, 10, 11], '車(自動車_細)': [6, 7], 
+                    '車(半自動車_粗)': [8, 9, 10, 11], '車(半自動車_細)': [6, 7], 
+                    '車(立搪_粗)': [8, 9, 10], '車(立搪_細)': [6, 7], 
+                    '車(臥搪_粗)': [9, 10], '車(臥搪_細)': [7, 8], 
+                    '車(普車_粗)': [9, 10, 11], '車(普車_細)': [7, 8], 
+                    '拉': [6, 7, 8], 
+                    '磨(平面磨_粗)': [6, 7, 8, 9], '磨(平面磨_細)': [4, 5], '磨(平面磨_精)': [2, 3], 
+                    '磨(外圓磨_粗)': [6, 7], '磨(外圓磨_細)': [4, 5], '磨(外圓磨_精)': [2, 3], 
+                    '磨(內圓磨_粗)': [7, 8, 9], '磨(內圓磨_細)': [5, 6], '磨(內圓磨_精)': [3, 4], 
+                    '刮': [4, 5, 6], 
+                    '研磨(精研磨)': [1, 2, 3], '研磨(超精研磨)': [1],
+                },
+                roundness_cylindricity: { // (表4-12)
+                    '軸(普車_粗)': [6, 7, 8, 9, 10], '軸(普車_細)': [6, 7, 8], 
+                    '軸(半自動車_粗)': [7, 8], '軸(半自動車_細)': [6, 7], 
+                    '軸(自動車_粗)': [6, 7], '軸(自動車_細)': [5, 6],
+                    '軸(外圓磨_粗)': [6, 7, 8, 9, 10], '軸(外圓磨_細)': [5, 6, 7, 8], '軸(外圓磨_精)': [2, 3, 4, 5],
+                    '軸(無心磨_粗)': [6, 7, 8, 9, 10], '軸(無心磨_細)': [5, 6, 7, 8], '軸(無心磨_精)': [2, 3, 4, 5],
+                    '軸(研磨)': [1],
+                    '孔(鑽)': [7, 8, 9, 10], '孔(搪_粗)': [7, 8, 9, 10], '孔(搪_細)': [6, 7, 8, 9],
+                    '孔(鉸)': [5, 6, 7, 8, 9], '孔(內圓磨_細)': [4, 5, 6], '孔(內圓磨_精)': [2, 3],
+                    '孔(全鋼搪)': [4, 5], '孔(研磨)': [2, 3], '孔(絞)': [3, 4],
+                },
+                parallelism_perpendicularity_angularity: { 
+                    '軸對軸(車_粗)': [10, 11], '軸對軸(車_細)': [7, 8, 9], 
+                    '軸對軸(鑽_粗)': [9, 10], '軸對軸(鑽_細)': [7, 8], 
+                    '軸對軸(搪_粗)': [9, 10], '軸對軸(搪_細)': [7, 8], 
+                    '軸對軸(磨_粗)': [8, 9, 10], '軸對軸(磨_細)': [6, 7], 
+                    '軸對軸(磨孔_粗)': [6, 7], '軸對軸(磨孔_細)': [4, 5], 
+                    '刨(粗)': [8, 9, 10], '刨(細)': [6, 7], 
+                    '插(粗)': [8, 9, 10], '插(細)': [6, 7], 
+                    '車(粗)': [10, 11], '車(細)': [7, 8, 9], 
+                    '鑽(粗)': [9, 10], '鑽(細)': [7, 8], 
+                    '搪(粗)': [10, 11], '搪(細)': [7, 8, 9], 
+                    '全鋼石': [4, 5, 6, 7], 
+                    '磨(粗)': [7, 8, 9, 10], '磨(細)': [4, 5, 6], 
+                    '銑(粗)': [9, 10], '銑(細)': [7, 8], 
+                    '銼(粗)': [9, 10, 11], '銼(細)': [7, 8], 
+                    '刮': [3, 4, 5], 
+                    '研磨': [1, 2, 3],
+                    '拉(粗)': [7, 8], '拉(細)': [4, 5, 6], 
+                    '磨(粗)': [6, 7, 8], '磨(細)': [4, 5], '磨(精)': [2, 3], 
+                    '刮(粗)': [5, 6, 7], '刮(細)': [3, 4], '刮(精)': [1, 2], 
+                    '超精研磨': [1, 2],
+                },
+                concentricity_symmetry_runout: { // (表4-13)
+                    '車(粗)': [8, 9, 10], '車(細)': [6, 7, 8], '車(精)': [6, 7],
+                    '磨(粗)': [5, 6, 7, 8], '磨(細)': [5, 6, 7], '磨(精)': [1, 2, 3, 4],
+                    '搪': [5, 6, 7],
+                    '絞搪': [2, 3],
+                    '鉸': [6, 7],
+                    '內圓磨': [4, 5, 6],
+                    '研磨': [1, 2, 3, 4],
+                    '刮': [2, 3, 4, 5],
+                },
+            },
+
+            // B. 被測尺寸與公差等級的公差值對照表 (Tolerance Values in μm) - No change in data
+            toleranceValues: {
+                straightness_flatness: { 
+                    sizeRanges: [10, 16, 25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500], 
+                    values: [
+                        [0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3], [0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6], 
+                        [0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12], [1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20], 
+                        [2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], [3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50], 
+                        [5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80], [8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120], 
+                        [12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200], [20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300], 
+                        [30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500], [60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000]
+                    ],
+                },
+                roundness_cylindricity: {
+                    sizeRanges: [3, 6, 10, 18, 30, 50, 80, 120, 180, 250, 315, 400, 500], 
+                    values: [
+                        [0.2, 0.2, 0.25, 0.25, 0.3, 0.4, 0.5, 0.6, 1, 1.2, 1.6, 2, 2.5], [0.3, 0.4, 0.4, 0.5, 0.6, 0.6, 0.8, 1, 1.2, 2, 2.5, 3, 4], 
+                        [0.5, 0.6, 0.6, 0.8, 1, 1, 1.2, 1.5, 2, 3, 4, 5, 6], [0.8, 1, 1, 1.2, 1.5, 2, 2, 2.5, 3.5, 4.5, 6, 7, 8], 
+                        [1.2, 1.5, 1.5, 2, 2.5, 2.5, 3, 4, 5, 7, 8, 9, 10], [2, 2.5, 2.5, 3, 4, 5, 6, 8, 10, 12, 13, 15, 18], 
+                        [3, 4, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20], [4, 5, 6, 8, 9, 11, 13, 15, 18, 20, 23, 25, 27], 
+                        [6, 8, 9, 11, 13, 16, 19, 22, 25, 29, 32, 36, 40], [10, 12, 15, 18, 21, 25, 30, 35, 40, 46, 52, 57, 63], 
+                        [14, 18, 22, 27, 33, 39, 46, 54, 63, 72, 81, 89, 97], [25, 30, 36, 43, 52, 62, 74, 87, 100, 115, 130, 140, 155]
+                    ],
+                },
+                parallelism_perpendicularity_angularity: { 
+                    sizeRanges: [10, 16, 25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500], 
+                    values: [
+                        [0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6], [0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12], 
+                        [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25], [3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50], 
+                        [5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80], [8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120], 
+                        [12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200], [20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300], 
+                        [30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500], [50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800], 
+                        [80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200], [120, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000]
+                    ],
+                },
+                concentricity_symmetry_runout: { 
+                    sizeRanges: [1, 3, 6, 10, 18, 30, 50, 120, 250, 500, 800, 1250, 2000], 
+                    values: [
+                        [0.4, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5], [0.6, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8], 
+                        [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15], [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30], 
+                        [2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 40, 50], [4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 80], 
+                        [6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 120], [10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 200], 
+                        [15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250], [25, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500], 
+                        [40, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800], [60, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200, 1500]
+                    ],
+                },
+            }
+        };
+
+        // --- Core Application Logic ---
+
+        const elements = {
+            type: document.getElementById('toleranceType'),
+            size: document.getElementById('measuredSize'),
+            method: document.getElementById('manufacturingMethod'),
+            grade: document.getElementById('toleranceGrade'), // 推薦公差等級
+            manualGrade: document.getElementById('manualGrade'), // 自選公差等級
+            value: document.getElementById('toleranceValue'), // 推薦公差值
+            message: document.getElementById('resultMessage'),
+            manualValue: document.getElementById('manualToleranceValue'), // 自選公差值
+            manualMessage: document.getElementById('manualResultMessage'),
+            img: document.getElementById('tolerance-image'), // Use img element now
+        };
+        
+        // Constants for initial prompts
+        const METHOD_PROMPT_UNSELECTED = '-- 請先選擇公差類型 --';
+        const GRADE_PROMPT_UNSELECTED = '-- 請先選擇推薦加工方式 --'; // Updated prompt
+
+        // Populate manualGrade dropdown once
+        function populateManualGrades() {
+            const grades = elements.manualGrade;
+            for (let i = 1; i <= 12; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `IT${i}`;
+                grades.appendChild(option);
+            }
+        }
+        populateManualGrades();
+
+
+        // Utility to update the image source 
+        function updateToleranceImage(type) {
+            if (type === '') {
+                 // Optionally dim the image if no type is selected
+                 elements.img.classList.add('opacity-50');
+            } else {
+                 elements.img.classList.remove('opacity-50');
+            }
+        }
+
+
+        // 1. Update Manufacturing Methods based on Tolerance Type
+        function updateMethods() {
+            const type = elements.type.value;
+            const methodSelect = elements.method;
+            
+            // 每次更新時，先重置並設定為預設提示
+            methodSelect.innerHTML = `<option value="">${METHOD_PROMPT_UNSELECTED}</option>`;
+            methodSelect.disabled = true;
+            
+            // 重置推薦公差等級的選單和提示
+            elements.grade.innerHTML = `<option value="">${GRADE_PROMPT_UNSELECTED}</option>`; // <--- Update here
+            elements.grade.disabled = true;
+
+            updateToleranceImage(type);
+
+            if (!type || !toleranceData.manufacturingGrades[type]) {
+                updateGrades(); // Reset grades
+                calculateTolerance(); // Recalculate everything
+                return;
+            }
+
+            const methods = toleranceData.manufacturingGrades[type];
+            methodSelect.innerHTML = '<option value="">-- 請選擇推薦加工方式 --</option>'; // Enabled state prompt
+            
+            for (const [key, grades] of Object.entries(methods)) {
+                const option = document.createElement('option');
+                option.value = key;
+                // Display the method and the range of IT grades it covers
+                const minGrade = Math.min(...grades);
+                const maxGrade = Math.max(...grades);
+                option.textContent = `${key} [IT${minGrade}~${maxGrade}]`;
+                methodSelect.appendChild(option);
+            }
+            methodSelect.disabled = false;
+            updateGrades(); // Trigger next update
+        }
+
+        // 2. Update Tolerance Grades based on Manufacturing Method
+        function updateGrades() {
+            const type = elements.type.value;
+            const method = elements.method.value;
+            const gradeSelect = elements.grade;
+            
+            // 每次更新時，先重置並設定為預設提示
+            gradeSelect.innerHTML = `<option value="">${GRADE_PROMPT_UNSELECTED}</option>`; // <--- Update here
+            gradeSelect.disabled = true;
+
+            if (!type || !method) {
+                // 如果沒有選擇加工方式，則顯示預設提示（已在前面設置）
+                calculateTolerance();
+                return;
+            }
+
+            // 如果有選擇加工方式，則清空並準備填充公差等級
+            gradeSelect.innerHTML = '<option value="">-- 請選擇公差等級 --</option>'; // Enabled state prompt
+            
+            const availableGrades = toleranceData.manufacturingGrades[type][method];
+            if (availableGrades) {
+                // Ensure grades are sorted for display
+                availableGrades.sort((a, b) => a - b).forEach(grade => {
+                    const option = document.createElement('option');
+                    option.value = grade;
+                    option.textContent = `IT${grade}`;
+                    gradeSelect.appendChild(option);
+                });
+                gradeSelect.disabled = false;
+            }
+            calculateTolerance(); // Trigger final calculation
+        }
+        
+        // --- Calculation Core Function ---
+        function getToleranceValue(type, size, grade) {
+            // Helper function to find tolerance value based on inputs
+            if (!type || isNaN(size) || size < 0 || size > 2500 || !grade) {
+                return null;
+            }
+
+            const data = toleranceData.toleranceValues[type];
+            const sizeRanges = data.sizeRanges;
+            const values = data.values;
+            
+            let columnIndex = -1;
+            let lowerBound = 0;
+            
+            for (let i = 0; i < sizeRanges.length; i++) {
+                const upperBound = sizeRanges[i];
+                if (size <= upperBound) {
+                    columnIndex = i;
+                    break;
+                }
+                lowerBound = upperBound;
+            }
+            
+            if (columnIndex === -1) {
+                return { value: 'N/A', message: '被測尺寸超出表格範圍 (>2500 mm)。' };
+            }
+            
+            // Grade IT1 is index 0, IT12 is index 11
+            const rowIndex = grade - 1;
+
+            if (rowIndex >= 0 && rowIndex < values.length && columnIndex >= 0 && columnIndex < values[rowIndex].length) {
+                const toleranceInMicrometer = values[rowIndex][columnIndex];
+                const toleranceInMillimeter = (toleranceInMicrometer / 1000).toFixed(4);
+
+                const rangeText = columnIndex === 0 
+                    ? `≤ ${sizeRanges[0]}` 
+                    : `> ${lowerBound} ~ ${sizeRanges[columnIndex]}`;
+                
+                return { 
+                    value: toleranceInMillimeter, 
+                    message: `根據尺寸範圍 (${rangeText} mm) 和 IT${grade} 等級查得。 (公差值為 ${toleranceInMicrometer} μm)`,
+                    grade: grade
+                };
+            }
+            return { value: '0.0000', message: '計算錯誤：無法在數據表中找到對應的值。' };
+        }
+
+
+        // 3. Calculate the final Tolerance Value (Recommended)
+        function calculateTolerance() {
+            const type = elements.type.value;
+            const size = parseFloat(elements.size.value);
+            const grade = parseInt(elements.grade.value); // Recommended grade
+
+            const result = getToleranceValue(type, size, grade);
+            
+            if (result === null) {
+                elements.value.textContent = '0.0000';
+                elements.message.textContent = '請選擇所有查詢參數以計算推薦公差值。';
+            } else if (result.value === 'N/A') {
+                elements.value.textContent = 'N/A';
+                elements.message.textContent = result.message;
+            } else {
+                elements.value.textContent = result.value;
+                elements.message.textContent = result.message;
+            }
+            
+            // Also trigger manual calculation immediately
+            calculateManualTolerance();
+        }
+        
+        // 4. Calculate the final Tolerance Value (Manual)
+        function calculateManualTolerance() {
+            const type = elements.type.value;
+            const size = parseFloat(elements.size.value);
+            const grade = parseInt(elements.manualGrade.value); // Manual grade
+
+            const result = getToleranceValue(type, size, grade);
+
+            if (result === null || !type) {
+                elements.manualValue.textContent = '0.0000';
+                elements.manualMessage.textContent = '請選擇公差類型、輸入尺寸並選擇自選公差等級。';
+            } else if (result.value === 'N/A') {
+                elements.manualValue.textContent = 'N/A';
+                elements.manualMessage.textContent = result.message;
+            } else {
+                elements.manualValue.textContent = result.value;
+                elements.manualMessage.textContent = result.message.replace('和 IT', '自選 IT');
+            }
+        }
+
+        // --- Event Listeners Setup ---
+
+        elements.type.addEventListener('change', updateMethods);
+        elements.method.addEventListener('change', updateGrades);
+        elements.grade.addEventListener('change', calculateTolerance);
+        elements.size.addEventListener('input', calculateTolerance);
+        elements.manualGrade.addEventListener('change', calculateManualTolerance); // New listener for manual grade
+        
+        // Initial call to set up the default SVG display and run initial calculation
+        updateToleranceImage('');
+        // Force initial state setup for all dependent fields
+        updateMethods(); 
+        calculateTolerance();
+
+    </script>
+</body>
+</html>
