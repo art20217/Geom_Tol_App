@@ -222,41 +222,6 @@ const TOLERANCE_TYPES = [
         )
     },
     {
-        id: 'circular_runout',
-        name: '圓偏轉 (Circular Runout)',
-        table: TABLE_4_8,
-        methodTable: 'runout',
-        icon: iconCircularRunout,
-        schematic: (
-            <g stroke="currentColor" strokeWidth="1" fill="none">
-                {/* Stepped Shaft */}
-                <rect x="30" y="30" width="40" height="30" stroke="black" strokeWidth="1.5" />
-                <rect x="70" y="20" width="80" height="50" stroke="black" strokeWidth="1.5" />
-                {/* Dimension d(D) */}
-                <line x1="160" y1="20" x2="160" y2="70" stroke="gray" />
-                <text x="180" y="45" textAnchor="middle" fontSize="10" fill="gray">d(D)</text>
-            </g>
-        )
-    },
-    {
-        id: 'total_runout',
-        name: '總偏轉 (Total Runout)',
-        table: TABLE_4_8,
-        methodTable: 'runout',
-        icon: iconTotalRunout,
-        schematic: (
-            <g stroke="currentColor" strokeWidth="1" fill="none">
-                <rect x="30" y="30" width="40" height="30" stroke="black" strokeWidth="1.5" />
-                <rect x="70" y="20" width="80" height="50" stroke="black" strokeWidth="1.5" />
-                {/* Dimension B, L */}
-                <line x1="70" y1="80" x2="150" y2="80" stroke="gray" />
-                <text x="110" y="92" textAnchor="middle" fontSize="10" fill="gray">B, L</text>
-                <line x1="160" y1="20" x2="160" y2="70" stroke="gray" />
-                <text x="180" y="45" textAnchor="middle" fontSize="10" fill="gray">d(D)</text>
-            </g>
-        )
-    },
-    {
         id: 'concentricity',
         name: '同心度 (Concentricity)',
         table: TABLE_4_8,
@@ -283,6 +248,41 @@ const TOLERANCE_TYPES = [
                 <line x1="90" y1="10" x2="90" y2="80" stroke="black" strokeDasharray="4 2" />
                 <line x1="40" y1="80" x2="140" y2="80" stroke="gray" />
                 <text x="90" y="92" textAnchor="middle" fontSize="10" fill="gray">B, L</text>
+            </g>
+        )
+    },
+    {
+        id: 'circular_runout',
+        name: '圓偏轉度 (Circular Runout)',
+        table: TABLE_4_8,
+        methodTable: 'runout',
+        icon: iconCircularRunout,
+        schematic: (
+            <g stroke="currentColor" strokeWidth="1" fill="none">
+                {/* Stepped Shaft */}
+                <rect x="30" y="30" width="40" height="30" stroke="black" strokeWidth="1.5" />
+                <rect x="70" y="20" width="80" height="50" stroke="black" strokeWidth="1.5" />
+                {/* Dimension d(D) */}
+                <line x1="160" y1="20" x2="160" y2="70" stroke="gray" />
+                <text x="180" y="45" textAnchor="middle" fontSize="10" fill="gray">d(D)</text>
+            </g>
+        )
+    },
+    {
+        id: 'total_runout',
+        name: '總偏轉度 (Total Runout)',
+        table: TABLE_4_8,
+        methodTable: 'runout',
+        icon: iconTotalRunout,
+        schematic: (
+            <g stroke="currentColor" strokeWidth="1" fill="none">
+                <rect x="30" y="30" width="40" height="30" stroke="black" strokeWidth="1.5" />
+                <rect x="70" y="20" width="80" height="50" stroke="black" strokeWidth="1.5" />
+                {/* Dimension B, L */}
+                <line x1="70" y1="80" x2="150" y2="80" stroke="gray" />
+                <text x="110" y="92" textAnchor="middle" fontSize="10" fill="gray">B, L</text>
+                <line x1="160" y1="20" x2="160" y2="70" stroke="gray" />
+                <text x="180" y="45" textAnchor="middle" fontSize="10" fill="gray">d(D)</text>
             </g>
         )
     },
@@ -507,104 +507,100 @@ const App = () => {
                         <h2 className="font-bold text-gray-200">查詢條件</h2>
                     </div>
 
-                    <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-
-                        {/* Left Column: Tolerance Selection & Input */}
-                        <div className="space-y-6">
-                            <div>
-                                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">公差類型</label>
-                                <div className="relative">
-                                    <select
-                                        className="w-full p-3 bg-gray-700 border border-gray-600 rounded-lg text-sm font-medium focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none text-white appearance-none"
-                                        value={selectedTypeId}
-                                        onChange={(e) => setSelectedTypeId(e.target.value)}
-                                    >
-                                        {TOLERANCE_TYPES.map(t => (
-                                            <option key={t.id} value={t.id} className="bg-gray-800">{t.name}</option>
-                                        ))}
-                                    </select>
-                                    <div className="absolute right-3 top-3.5 pointer-events-none text-gray-400">
-                                        <ChevronDown size={16} />
-                                    </div>
-                                </div>
+                    <div className="p-6 space-y-8">
+                        {/* 1. Tolerance Type Grid Selection */}
+                        <div>
+                            <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">公差類型 (Tolerance Type)</label>
+                            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                                {TOLERANCE_TYPES.map(t => {
+                                    const isSelected = selectedTypeId === t.id;
+                                    return (
+                                        <button
+                                            key={t.id}
+                                            onClick={() => setSelectedTypeId(t.id)}
+                                            className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all duration-200 aspect-square ${isSelected
+                                                ? 'bg-indigo-600/20 border-indigo-500 shadow-[0_0_15px_rgba(99,102,241,0.3)] scale-105 z-10'
+                                                : 'bg-gray-700/30 border-gray-600/50 hover:bg-gray-700 hover:border-gray-500 hover:-translate-y-0.5'
+                                                }`}
+                                        >
+                                            <div className="w-8 h-8 sm:w-10 sm:h-10 mb-2 flex items-center justify-center">
+                                                <img
+                                                    src={t.icon}
+                                                    alt={t.name}
+                                                    className={`w-full h-full object-contain ${isSelected ? 'opacity-100 drop-shadow-[0_0_5px_rgba(255,255,255,0.5)]' : 'opacity-60 grayscale-[0.5]'
+                                                        } invert`}
+                                                />
+                                            </div>
+                                            <span className={`text-[10px] sm:text-xs font-bold text-center leading-tight ${isSelected ? 'text-indigo-300' : 'text-gray-400'
+                                                }`}>
+                                                {t.name.split(' (')[0]}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
                             </div>
+                        </div>
 
+                        {/* 2. Dimension Input & Schematic Definition */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+
+                            {/* Input Field */}
                             <div>
                                 <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
                                     被測尺寸 L,D(d),B (mm)
                                 </label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    max="2500"
-                                    placeholder="輸入範圍 0~2500"
-                                    className={`w-full p-3 bg-gray-700 border rounded-lg text-sm font-medium outline-none transition-colors text-white placeholder-gray-500 ${isOutOfRange || (dimension !== '' && (parseFloat(dimension) < 0 || parseFloat(dimension) > 2500))
-                                        ? 'border-red-500/50 focus:border-red-500 bg-red-900/10'
-                                        : 'border-gray-600 focus:border-indigo-500'
-                                        }`}
-                                    value={dimension}
-                                    onChange={(e) => setDimension(e.target.value)}
-                                />
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max="2500"
+                                        placeholder="輸入數值 (0~2500)"
+                                        className={`w-full p-4 bg-gray-700 border rounded-lg text-lg font-mono font-medium outline-none transition-colors text-white placeholder-gray-500 ${isOutOfRange || (dimension !== '' && (parseFloat(dimension) < 0 || parseFloat(dimension) > 2500))
+                                            ? 'border-red-500/50 focus:border-red-500 bg-red-900/10'
+                                            : 'border-gray-600 focus:border-indigo-500'
+                                            }`}
+                                        value={dimension}
+                                        onChange={(e) => setDimension(e.target.value)}
+                                    />
+                                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 font-mono text-lg font-bold">mm</div>
+                                </div>
+
                                 {(isOutOfRange || (dimension !== '' && (parseFloat(dimension) < 0 || parseFloat(dimension) > 2500))) && (
                                     <div className="text-xs text-red-400 font-bold mt-2 flex items-center gap-1 bg-red-900/20 p-2 rounded border border-red-900/30">
                                         <AlertTriangle size={12} />
                                         請輸入 0~2500 範圍內的數值
                                     </div>
                                 )}
-                            </div>
-                        </div>
 
-                        {/* Right Column: Visual Feedback */}
-                        <div className="bg-gray-900/50 rounded-lg border border-gray-700 p-4 flex flex-col items-center justify-center gap-4">
-                            <div className="text-xs font-bold text-gray-500 uppercase tracking-widest self-start flex items-center gap-1">
-                                <Info size={12} />
-                                符號與定義示意
-                            </div>
-
-                            <div className="flex items-center justify-center gap-8 w-full h-full">
-                                {/* Symbol */}
-                                <div className="flex flex-col items-center gap-2">
-                                    <div className="w-20 h-20 bg-gray-800 rounded-lg shadow-sm border border-gray-700 flex items-center justify-center text-indigo-400 p-4">
-                                        <img
-                                            src={currentType.icon}
-                                            alt={currentType.name}
-                                            className="w-full h-full object-contain invert opacity-90"
-                                        />
-                                    </div>
-                                    <span className="text-xs font-medium text-gray-500">公差符號</span>
-                                </div>
-
-                                {/* Divider */}
-                                <div className="h-12 w-px bg-gray-700"></div>
-
-                                {/* Schematic */}
-                                <div className="flex flex-col items-center gap-2">
-                                    <div className="w-48 h-28 bg-gray-800 rounded-lg shadow-sm border border-gray-700 flex items-center justify-center p-2">
-                                        <svg viewBox="0 0 200 100" width="100%" height="100%" className="text-gray-300">
-                                            <defs>
-                                                <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
-                                                    <path d="M0,0 L0,6 L9,3 z" fill="currentColor" />
-                                                </marker>
-                                            </defs>
-                                            {/* We need to clone the schematic element to inject styles if needed, but for now relying on currentColor inheritance */}
-                                            <g className="text-gray-300">
-                                                {/* Re-render logic or ensure SVG content uses currentColor for strokes */}
-                                                {/* Since the original schematic used fixed colors (black/gray), we might need to override them with CSS or simpler, recreate specific SVGs. 
-                               However, to keep it simple, we will use a filter filter invert for quick fix or rely on the previous SVG code. 
-                               Disp_Lub_Calc uses dark theme everywhere.
-                               Let's use a filter to invert the black lines to white for the schematic if possible, or just wrap it in a light container.
-                               Given the user wants "One Series", Dark theme is preferred. 
-                               Let's wrap the schematic in a specific container style that makes lines visible.
-                           */}
-                                                {React.cloneElement(currentType.schematic as React.ReactElement, { stroke: "currentColor" })}
-                                            </g>
-                                        </svg>
-                                    </div>
-                                    <span className="text-xs font-medium text-gray-500">被測要素定義</span>
+                                <div className="mt-4 pl-4 border-l-4 border-indigo-500 bg-gray-900/40 py-3 pr-3 text-sm text-indigo-200/80 rounded-r italic">
+                                    輸入被測要素的尺寸，系統會根據下方條件給出<span className="text-yellow-400">建議</span>的公差值。
                                 </div>
                             </div>
-                        </div>
 
+                            {/* Schematic Preview (Replaces old 'Visual Feedback') */}
+                            <div className="bg-gray-900/50 rounded-lg border border-gray-700/50 p-4">
+                                <div className="flex items-center justify-between mb-3">
+                                    <span className="text-xs font-bold text-gray-500 uppercase tracking-widest flex items-center gap-1">
+                                        <Info size={12} /> 被測要素定義
+                                    </span>
+                                    <span className="text-xs font-mono text-gray-600">{currentType.id}</span>
+                                </div>
+                                <div className="w-full h-32 bg-gray-800/50 rounded border border-gray-700/50 flex items-center justify-center p-2 relative overflow-hidden">
+                                    {/* Schematic SVG Wrapper */}
+                                    <svg viewBox="0 0 200 100" className="w-full h-full text-gray-400 pointer-events-none select-none">
+                                        <defs>
+                                            <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto" markerUnits="strokeWidth" className="text-gray-500">
+                                                <path d="M0,0 L0,6 L9,3 z" fill="currentColor" />
+                                            </marker>
+                                        </defs>
+                                        <g stroke="currentColor">
+                                            {React.cloneElement(currentType.schematic as React.ReactElement, { stroke: "currentColor", className: "transition-all duration-300" })}
+                                        </g>
+                                    </svg>
+                                </div>
+                            </div>
+
+                        </div>
                     </div>
                 </div>
 
