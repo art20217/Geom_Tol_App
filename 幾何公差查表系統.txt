@@ -1,0 +1,833 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { Calculator, Settings, CheckCircle, AlertTriangle, Database, Sliders, Scale, Wrench, Table, ArrowRight, ChevronDown, Target, Info } from 'lucide-react';
+
+// ==========================================
+// 1. 數值資料庫 (Lookup Tables from Images)
+// ==========================================
+
+// Table 4-5: 真直度與平面度 (Form)
+const TABLE_4_5 = {
+  name: "Table 4-5 (Form)",
+  ranges: [10, 16, 25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500],
+  values: {
+    1: [0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3],
+    2: [0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6],
+    3: [0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12],
+    4: [1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20],
+    5: [2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30],
+    6: [3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50],
+    7: [5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80],
+    8: [8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120],
+    9: [12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200],
+    10: [20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300],
+    11: [30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500],
+    12: [60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000]
+  }
+};
+
+// Table 4-6: 真圓度與圓柱度 (Roundness)
+const TABLE_4_6 = {
+  name: "Table 4-6 (Roundness)",
+  ranges: [3, 6, 10, 18, 30, 50, 80, 120, 180, 250, 315, 400, 500],
+  values: {
+    1: [0.2, 0.2, 0.25, 0.25, 0.3, 0.4, 0.5, 0.6, 1, 1.2, 1.6, 2, 2.5],
+    2: [0.3, 0.4, 0.4, 0.5, 0.6, 0.6, 0.8, 1, 1.2, 2, 2.5, 3, 4],
+    3: [0.5, 0.6, 0.6, 0.8, 1, 1, 1.2, 1.5, 2, 3, 4, 5, 6],
+    4: [0.8, 1, 1, 1.2, 1.5, 1.5, 2, 2.5, 3.5, 4.5, 6, 7, 8],
+    5: [1.2, 1.5, 1.5, 2, 2.5, 2.5, 3, 4, 5, 7, 8, 9, 10],
+    6: [2, 2.5, 2.5, 3, 4, 4, 5, 6, 8, 10, 12, 13, 15],
+    7: [3, 4, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20],
+    8: [4, 5, 6, 8, 9, 11, 13, 15, 18, 20, 23, 25, 27],
+    9: [6, 8, 9, 11, 13, 16, 19, 22, 25, 29, 32, 36, 40],
+    10: [10, 12, 15, 18, 21, 25, 30, 35, 40, 46, 52, 57, 63],
+    11: [14, 18, 22, 27, 33, 39, 46, 54, 63, 72, 81, 89, 97],
+    12: [25, 30, 36, 43, 52, 62, 74, 87, 100, 115, 130, 140, 155]
+  }
+};
+
+// Table 4-7: 平行度、垂直度與傾斜度 (Orientation)
+const TABLE_4_7 = {
+  name: "Table 4-7 (Orientation)",
+  ranges: [10, 16, 25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500],
+  values: {
+    1: [0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6],
+    2: [0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12],
+    3: [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25],
+    4: [3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50],
+    5: [5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80],
+    6: [8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120],
+    7: [12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200],
+    8: [20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300],
+    9: [30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500],
+    10: [50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800],
+    11: [80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200],
+    12: [120, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000]
+  }
+};
+
+// Table 4-8: 同軸度、對稱度、偏轉度 (Runout)
+const TABLE_4_8 = {
+  name: "Table 4-8 (Runout)",
+  ranges: [1, 3, 6, 10, 18, 30, 50, 120, 250, 500, 800, 1250, 2000],
+  values: {
+    1: [0.4, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5],
+    2: [0.6, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8],
+    3: [1, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12],
+    4: [1.5, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 30],
+    5: [2.5, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30],
+    6: [4, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50],
+    7: [6, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80],
+    8: [10, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120],
+    9: [15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250],
+    10: [25, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500],
+    11: [40, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800],
+    12: [60, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200, 1500]
+  }
+};
+
+
+// ==========================================
+// 2. 邏輯對應 (Maps from Type to Table) + 符號與示意圖
+// ==========================================
+
+const TOLERANCE_TYPES = [
+  { 
+    id: 'straightness', 
+    name: '真直度 (Straightness)', 
+    table: TABLE_4_5, 
+    methodTable: 'form',
+    symbol: <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>,
+    schematic: (
+      <g stroke="currentColor" strokeWidth="1" fill="none">
+        {/* Part */}
+        <rect x="40" y="30" width="120" height="20" stroke="black" strokeWidth="1.5" />
+        {/* Dimension Line L */}
+        <line x1="40" y1="60" x2="160" y2="60" stroke="gray" markerEnd="url(#arrow)" markerStart="url(#arrow)" />
+        <line x1="40" y1="52" x2="40" y2="65" stroke="gray" strokeWidth="0.5"/>
+        <line x1="160" y1="52" x2="160" y2="65" stroke="gray" strokeWidth="0.5"/>
+        <text x="100" y="75" textAnchor="middle" fontSize="10" fill="gray">L</text>
+      </g>
+    )
+  },
+  { 
+    id: 'flatness', 
+    name: '真平度 (Flatness)', 
+    table: TABLE_4_5, 
+    methodTable: 'form',
+    symbol: <path d="M4 16 L8 8 L20 8 L16 16 Z" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinejoin="round"/>,
+    schematic: (
+      <g stroke="currentColor" strokeWidth="1" fill="none">
+        {/* Plate */}
+        <path d="M30 40 L70 40 L50 60 L10 60 Z" stroke="black" strokeWidth="1.5" />
+        <rect x="30" y="40" width="120" height="10" fill="white" stroke="black" />
+        {/* Dimension L */}
+        <line x1="30" y1="25" x2="150" y2="25" stroke="gray" />
+        <line x1="30" y1="38" x2="30" y2="20" stroke="gray" strokeWidth="0.5"/>
+        <line x1="150" y1="38" x2="150" y2="20" stroke="gray" strokeWidth="0.5"/>
+        <text x="90" y="18" textAnchor="middle" fontSize="10" fill="gray">L</text>
+      </g>
+    )
+  },
+  { 
+    id: 'circularity', 
+    name: '真圓度 (Roundness)', 
+    table: TABLE_4_6, 
+    methodTable: 'roundness',
+    symbol: <circle cx="12" cy="12" r="7" stroke="currentColor" strokeWidth="2.5" fill="none"/>,
+    schematic: (
+      <g stroke="currentColor" strokeWidth="1" fill="none">
+        <circle cx="100" cy="40" r="25" stroke="black" strokeWidth="1.5"/>
+        {/* Dimension d(D) */}
+        <line x1="100" y1="40" x2="121" y2="55" stroke="gray" />
+        <text x="135" y="60" textAnchor="middle" fontSize="10" fill="gray">d(D)</text>
+      </g>
+    )
+  },
+  { 
+    id: 'cylindricity', 
+    name: '圓柱度 (Cylindricity)', 
+    table: TABLE_4_6, 
+    methodTable: 'roundness',
+    symbol: (
+      <g stroke="currentColor" strokeWidth="2" fill="none">
+        <line x1="7" y1="5" x2="17" y2="19" />
+        <circle cx="12" cy="12" r="5" />
+        <line x1="5" y1="4" x2="19" y2="4" strokeWidth="0"/> 
+      </g>
+    ),
+    schematic: (
+      <g stroke="currentColor" strokeWidth="1" fill="none">
+        <rect x="60" y="20" width="80" height="40" stroke="black" strokeWidth="1.5"/>
+        {/* Dimension d(D) */}
+        <line x1="150" y1="20" x2="150" y2="60" stroke="gray" markerEnd="url(#arrow)" markerStart="url(#arrow)"/>
+        <text x="175" y="45" textAnchor="middle" fontSize="10" fill="gray">d(D)</text>
+        {/* Dimension L */}
+        <line x1="60" y1="70" x2="140" y2="70" stroke="gray" />
+        <text x="100" y="82" textAnchor="middle" fontSize="10" fill="gray">L</text>
+      </g>
+    )
+  },
+  { 
+    id: 'parallelism', 
+    name: '平行度 (Parallelism)', 
+    table: TABLE_4_7, 
+    methodTable: 'orientation',
+    symbol: (
+      <g stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+        <line x1="8" y1="4" x2="16" y2="20" />
+        <line x1="14" y1="4" x2="22" y2="20" transform="translate(-6, 0)" />
+      </g>
+    ),
+    schematic: (
+      <g stroke="currentColor" strokeWidth="1" fill="none">
+        <rect x="40" y="45" width="120" height="10" stroke="black" strokeWidth="1.5"/> {/* Datum */}
+        <rect x="40" y="15" width="120" height="10" stroke="black" strokeWidth="1.5"/> {/* Feature */}
+        {/* Dimension L */}
+        <line x1="40" y1="70" x2="160" y2="70" stroke="gray" />
+        <text x="100" y="82" textAnchor="middle" fontSize="10" fill="gray">L, d(D)</text>
+      </g>
+    )
+  },
+  { 
+    id: 'perpendicularity', 
+    name: '垂直度 (Perpendicularity)', 
+    table: TABLE_4_7, 
+    methodTable: 'perp_ang',
+    symbol: (
+      <g stroke="currentColor" strokeWidth="2.5" strokeLinecap="square">
+        <line x1="12" y1="4" x2="12" y2="20" />
+        <line x1="4" y1="20" x2="20" y2="20" />
+      </g>
+    ),
+    schematic: (
+      <g stroke="currentColor" strokeWidth="1" fill="none">
+        <line x1="20" y1="70" x2="140" y2="70" stroke="black" strokeWidth="2" /> {/* Datum */}
+        <rect x="70" y="20" width="20" height="50" stroke="black" strokeWidth="1.5"/>
+        {/* Dimension L */}
+        <line x1="100" y1="20" x2="100" y2="70" stroke="gray" />
+        <text x="120" y="45" textAnchor="middle" fontSize="10" fill="gray">L, d(D)</text>
+      </g>
+    )
+  },
+  { 
+    id: 'angularity', 
+    name: '傾斜度 (Angularity)', 
+    table: TABLE_4_7, 
+    methodTable: 'perp_ang',
+    symbol: (
+      <g stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+         <line x1="6" y1="20" x2="18" y2="20" />
+         <line x1="6" y1="20" x2="16" y2="6" />
+      </g>
+    ),
+    schematic: (
+      <g stroke="currentColor" strokeWidth="1" fill="none">
+        <line x1="20" y1="70" x2="140" y2="70" stroke="black" strokeWidth="2" /> {/* Datum */}
+        <path d="M50 70 L100 20 L120 20 L70 70 Z" stroke="black" strokeWidth="1.5"/>
+        {/* Dimension L */}
+        <line x1="60" y1="75" x2="110" y2="25" stroke="gray" strokeDasharray="2 2"/>
+        <text x="130" y="45" textAnchor="middle" fontSize="10" fill="gray">L, d(D)</text>
+      </g>
+    )
+  },
+  { 
+    id: 'circular_runout', 
+    name: '圓偏轉 (Circular Runout)', 
+    table: TABLE_4_8, 
+    methodTable: 'runout',
+    symbol: (
+      <g stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+        <line x1="16" y1="6" x2="8" y2="18" />
+        <path d="M16 6 L20 8" strokeWidth="2" /> 
+      </g>
+    ),
+    schematic: (
+      <g stroke="currentColor" strokeWidth="1" fill="none">
+        {/* Stepped Shaft */}
+        <rect x="30" y="30" width="40" height="30" stroke="black" strokeWidth="1.5"/>
+        <rect x="70" y="20" width="80" height="50" stroke="black" strokeWidth="1.5"/>
+        {/* Dimension d(D) */}
+        <line x1="160" y1="20" x2="160" y2="70" stroke="gray" />
+        <text x="180" y="45" textAnchor="middle" fontSize="10" fill="gray">d(D)</text>
+      </g>
+    )
+  },
+  { 
+    id: 'total_runout', 
+    name: '總偏轉 (Total Runout)', 
+    table: TABLE_4_8, 
+    methodTable: 'runout',
+    symbol: (
+      <g stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+        <line x1="14" y1="6" x2="6" y2="18" />
+        <path d="M14 6 L18 10" strokeWidth="2" />
+        <line x1="20" y1="6" x2="12" y2="18" transform="translate(2, 0)" />
+        <path d="M20 6 L24 10" transform="translate(2, 0)" strokeWidth="2" />
+      </g>
+    ),
+    schematic: (
+      <g stroke="currentColor" strokeWidth="1" fill="none">
+        <rect x="30" y="30" width="40" height="30" stroke="black" strokeWidth="1.5"/>
+        <rect x="70" y="20" width="80" height="50" stroke="black" strokeWidth="1.5"/>
+        {/* Dimension B, L */}
+        <line x1="70" y1="80" x2="150" y2="80" stroke="gray" />
+        <text x="110" y="92" textAnchor="middle" fontSize="10" fill="gray">B, L</text>
+        <line x1="160" y1="20" x2="160" y2="70" stroke="gray" />
+        <text x="180" y="45" textAnchor="middle" fontSize="10" fill="gray">d(D)</text>
+      </g>
+    )
+  },
+  { 
+    id: 'concentricity', 
+    name: '同心度 (Concentricity)', 
+    table: TABLE_4_8, 
+    methodTable: 'runout',
+    symbol: (
+      <g stroke="currentColor" strokeWidth="2" fill="none">
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="12" cy="12" r="8" />
+      </g>
+    ),
+    schematic: (
+      <g stroke="currentColor" strokeWidth="1" fill="none">
+        <circle cx="60" cy="45" r="20" stroke="black" strokeWidth="1.5"/>
+        <circle cx="60" cy="45" r="10" stroke="black" strokeWidth="1.5" strokeDasharray="2 2"/>
+        <line x1="100" y1="25" x2="100" y2="65" stroke="gray" />
+        <text x="120" y="45" textAnchor="middle" fontSize="10" fill="gray">d(D)</text>
+      </g>
+    )
+  },
+  { 
+    id: 'symmetry', 
+    name: '對稱度 (Symmetry)', 
+    table: TABLE_4_8, 
+    methodTable: 'runout',
+    symbol: (
+      <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <line x1="4" y1="12" x2="20" y2="12" />
+        <line x1="8" y1="8" x2="16" y2="8" />
+        <line x1="8" y1="16" x2="16" y2="16" />
+      </g>
+    ),
+    schematic: (
+      <g stroke="currentColor" strokeWidth="1" fill="none">
+        <rect x="40" y="20" width="100" height="50" stroke="black" strokeWidth="1.5"/>
+        <line x1="90" y1="10" x2="90" y2="80" stroke="black" strokeDasharray="4 2"/>
+        <line x1="40" y1="80" x2="140" y2="80" stroke="gray" />
+        <text x="90" y="92" textAnchor="middle" fontSize="10" fill="gray">B, L</text>
+      </g>
+    )
+  },
+];
+
+// ==========================================
+// 3. 加工能力矩陣 (Extracted from Tables 4-9 to 4-13)
+// ==========================================
+
+const METHODS = [
+  { id: 'turning', name: '車削 (Turning)' },
+  { id: 'boring', name: '鏜孔 (Boring)' }, 
+  { id: 'milling', name: '銑削 (Milling)' },
+  { id: 'grinding_surface', name: '平面磨 (Surface Grinding)' },
+  { id: 'grinding_cyl', name: '外圓磨 (Cylindrical Grinding)' },
+  { id: 'grinding_internal', name: '內圓磨 (Internal Grinding)' },
+  { id: 'planing', name: '刨/插削 (Planing/Slotting)' },
+  { id: 'drilling', name: '鑽孔 (Drilling)' },
+  { id: 'reaming', name: '鉸孔 (Reaming)' },
+  { id: 'lapping', name: '研光/拋光 (Lapping)' },
+  { id: 'honing', name: '珩磨 (Honing)' }, 
+  { id: 'broaching', name: '拉削 (Broaching)' },
+];
+
+const PRECISION_OPTIONS = [
+  { id: 'rough', name: '粗 (Rough)' },
+  { id: 'semi', name: '半精 (Semi-finish)' },
+  { id: 'fine', name: '精 (Fine)' },
+  { id: 'high', name: '高精密/超精 (High Precision)' },
+];
+
+const CAPABILITY_MAP = {
+  'form': {
+    'turning': { 'rough': [9,11,10], 'semi': [7,9,8], 'fine': [5,7,6] },
+    'boring': { 'rough': [9,11,10], 'semi': [7,9,8], 'fine': [5,7,6] },
+    'milling': { 'rough': [10,12,11], 'semi': [8,10,9], 'fine': [6,8,7] },
+    'planing': { 'rough': [10,12,11], 'semi': [8,10,9], 'fine': [6,8,7] },
+    'grinding_surface': { 'rough': [8,10,9], 'semi': [6,8,7], 'fine': [3,5,4] },
+    'lapping': { 'fine': [3,5,4], 'high': [1,3,2] },
+    'broaching': { 'fine': [6,8,7] },
+  },
+  'roundness': {
+    'turning': { 'rough': [9,10,10], 'semi': [7,9,8], 'fine': [5,7,6] },
+    'boring': { 'rough': [9,11,10], 'semi': [7,9,8], 'fine': [5,7,6] },
+    'grinding_cyl': { 'rough': [6,9,8], 'semi': [4,6,5], 'fine': [2,4,3] },
+    'grinding_internal': { 'semi': [6,8,7], 'fine': [4,6,5] },
+    'centerless': { 'rough': [6,9,8], 'semi': [4,6,5] },
+    'drilling': { 'rough': [11,13,12] },
+    'reaming': { 'fine': [5,7,6] },
+    'honing': { 'fine': [4,6,5], 'high': [2,4,3] },
+    'lapping': { 'fine': [2,4,3], 'high': [1,2,1] },
+  },
+  'orientation': {
+    'turning': { 'rough': [10,12,11], 'fine': [7,9,8] },
+    'milling': { 'rough': [10,12,11], 'fine': [7,9,8] },
+    'planing': { 'rough': [10,12,11], 'fine': [7,9,8] },
+    'grinding_surface': { 'rough': [7,9,8], 'semi': [5,7,6], 'fine': [2,5,4] },
+    'lapping': { 'fine': [2,4,3], 'high': [1,2,1] },
+    'broaching': { 'fine': [7,9,8] },
+  },
+  'perp_ang': {
+    'turning': { 'rough': [10,11,10], 'fine': [7,9,8] },
+    'milling': { 'rough': [10,12,11], 'fine': [7,9,8] },
+    'planing': { 'rough': [10,12,11], 'fine': [7,9,8] },
+    'grinding_surface': { 'semi': [6,8,7], 'fine': [4,6,5] },
+    'boring': { 'fine': [6,8,7] },
+  },
+  'runout': {
+    'turning': { 'rough': [10,12,11], 'semi': [8,10,9], 'fine': [6,8,7] },
+    'grinding_cyl': { 'rough': [7,9,8], 'semi': [5,7,6], 'fine': [2,4,3] },
+    'reaming': { 'fine': [6,8,7] },
+    'boring': { 'semi': [8,10,9], 'fine': [6,8,7] },
+  }
+};
+
+
+// ==========================================
+// 4. 查表與計算工具函數
+// ==========================================
+
+const lookupTolerance = (table, dim, it) => {
+  if (!table || !table.values[it]) return null;
+  let rangeIndex = -1;
+  for (let i = 0; i < table.ranges.length; i++) {
+    if (dim <= table.ranges[i]) {
+      rangeIndex = i;
+      break;
+    }
+  }
+  if (rangeIndex === -1 && dim > table.ranges[table.ranges.length - 1]) {
+    return null;
+  }
+  if (rangeIndex === -1) return null;
+  return table.values[it][rangeIndex];
+};
+
+
+const App = () => {
+  const [selectedTypeId, setSelectedTypeId] = useState(TOLERANCE_TYPES[0].id);
+  const [dimension, setDimension] = useState('');
+  const [selectedMethodId, setSelectedMethodId] = useState('');
+  const [selectedPrecisionId, setSelectedPrecisionId] = useState('fine');
+  const [selectedIT, setSelectedIT] = useState(7);
+  const [customIT, setCustomIT] = useState(7);
+
+  const currentType = TOLERANCE_TYPES.find(t => t.id === selectedTypeId);
+  
+  // Helper names for display
+  const currentMethodName = METHODS.find(m => m.id === selectedMethodId)?.name.split(' ')[0] || '-';
+  const currentPrecisionName = PRECISION_OPTIONS.find(p => p.id === selectedPrecisionId)?.name.split(' ')[0] || '-';
+
+  const availableMethods = useMemo(() => {
+    if (!currentType) return [];
+    const mapType = currentType.methodTable;
+    const mapData = CAPABILITY_MAP[mapType];
+    if (!mapData) return [];
+    return METHODS.filter(m => !!mapData[m.id]);
+  }, [currentType]);
+
+  useEffect(() => {
+    if (availableMethods.length > 0 && !availableMethods.find(m => m.id === selectedMethodId)) {
+      setSelectedMethodId(availableMethods[0].id);
+    }
+  }, [availableMethods, selectedMethodId]);
+
+  const availablePrecisions = useMemo(() => {
+    if (!currentType || !selectedMethodId) return [];
+    const mapType = currentType.methodTable;
+    const methodData = CAPABILITY_MAP[mapType][selectedMethodId];
+    if (!methodData) return [];
+    return PRECISION_OPTIONS.filter(p => !!methodData[p.id]);
+  }, [currentType, selectedMethodId]);
+
+  useEffect(() => {
+    if (availablePrecisions.length > 0 && !availablePrecisions.find(p => p.id === selectedPrecisionId)) {
+      setSelectedPrecisionId(availablePrecisions[0].id);
+    }
+  }, [availablePrecisions, selectedPrecisionId]);
+
+  const recommendedRange = useMemo(() => {
+    if (!currentType || !selectedMethodId || !selectedPrecisionId) return null;
+    const mapType = currentType.methodTable;
+    const data = CAPABILITY_MAP[mapType]?.[selectedMethodId]?.[selectedPrecisionId];
+    if (!data) return null;
+    return { min: data[0], max: data[1], typical: data[2] };
+  }, [currentType, selectedMethodId, selectedPrecisionId]);
+
+  useEffect(() => {
+    if (recommendedRange) {
+      setSelectedIT(recommendedRange.typical);
+    }
+  }, [recommendedRange]);
+
+  // 查表結果
+  const resultSystem = useMemo(() => {
+    const d = parseFloat(dimension);
+    if (isNaN(d) || d <= 0) return null;
+    return lookupTolerance(currentType.table, d, selectedIT);
+  }, [currentType, dimension, selectedIT]);
+
+  const resultCustom = useMemo(() => {
+    const d = parseFloat(dimension);
+    if (isNaN(d) || d <= 0) return null;
+    return lookupTolerance(currentType.table, d, customIT);
+  }, [currentType, dimension, customIT]);
+
+  const isOutOfRange = useMemo(() => {
+    const d = parseFloat(dimension);
+    if (isNaN(d)) return false;
+    const max = currentType.table.ranges[currentType.table.ranges.length - 1];
+    return d > max;
+  }, [dimension, currentType]);
+
+  const getDiffStatus = () => {
+    if (!resultSystem || !resultCustom) return { type: 'neutral', text: '自選值', color: 'bg-white/10 text-slate-300 border-white/20' };
+    if (resultCustom === resultSystem) return { type: 'equal', text: '與推薦值一致', color: 'bg-blue-500/20 text-blue-200 border-blue-500/30' };
+    if (resultCustom < resultSystem) {
+      const diff = Math.round(((resultSystem - resultCustom) / resultSystem) * 100);
+      return { type: 'stricter', text: `更嚴格 (${diff}%)`, color: 'bg-red-500/20 text-red-200 border-red-500/30' };
+    }
+    const diff = Math.round(((resultCustom - resultSystem) / resultSystem) * 100);
+    return { type: 'looser', text: `更寬鬆 (+${diff}%)`, color: 'bg-green-500/20 text-green-200 border-green-500/30' };
+  };
+
+  const diffStatus = getDiffStatus();
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-20">
+      
+      {/* Header */}
+      <div className="bg-slate-900 text-white py-5 px-4 shadow-md sticky top-0 z-50 border-b border-slate-700">
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-indigo-500 rounded-lg shadow-lg">
+              <Table size={20} />
+            </div>
+            <div>
+              <h1 className="text-lg md:text-xl font-bold tracking-tight">標準公差查表系統</h1>
+              <p className="text-slate-400 text-[10px] font-mono">DATA: TABLES 4-5 ~ 4-13 • MANUAL MODE</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-4xl mx-auto px-4 mt-6 grid gap-6">
+        
+        {/* Step 1: Config */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+           <div className="bg-slate-50 px-6 py-3 border-b border-gray-200 flex items-center gap-2">
+             <Settings size={18} className="text-indigo-600" />
+             <h2 className="font-bold text-gray-700">查詢條件</h2>
+           </div>
+           
+           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+             
+             {/* Left Column: Tolerance Selection & Input */}
+             <div className="space-y-6">
+               <div>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">公差類型</label>
+                  <select 
+                    className="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-medium focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none bg-white"
+                    value={selectedTypeId}
+                    onChange={(e) => setSelectedTypeId(e.target.value)}
+                  >
+                    {TOLERANCE_TYPES.map(t => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
+               </div>
+
+               <div>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                      被測尺寸 L,D(d),B (mm)
+                  </label>
+                  <input 
+                    type="number" 
+                    min="0" 
+                    max="2500"
+                    placeholder="輸入範圍 0~2500"
+                    className={`w-full p-2.5 border rounded-lg text-sm font-medium outline-none transition-colors ${
+                        isOutOfRange || (dimension !== '' && (parseFloat(dimension) < 0 || parseFloat(dimension) > 2500))
+                        ? 'border-red-500 focus:border-red-500 bg-red-50' 
+                        : 'border-gray-300 focus:border-indigo-500'
+                    }`}
+                    value={dimension}
+                    onChange={(e) => setDimension(e.target.value)}
+                  />
+                  {(isOutOfRange || (dimension !== '' && (parseFloat(dimension) < 0 || parseFloat(dimension) > 2500))) && (
+                      <div className="text-xs text-red-600 font-bold mt-1 flex items-center gap-1">
+                          <AlertTriangle size={12} />
+                          請輸入 0~2500 範圍內的數值
+                      </div>
+                  )}
+               </div>
+             </div>
+
+             {/* Right Column: Visual Feedback */}
+             <div className="bg-slate-50 rounded-lg border border-slate-200 p-4 flex flex-col items-center justify-center gap-4">
+                <div className="text-xs font-bold text-slate-400 uppercase tracking-widest self-start flex items-center gap-1">
+                  <Info size={12} />
+                  符號與定義示意
+                </div>
+                
+                <div className="flex items-center justify-center gap-8 w-full h-full">
+                  {/* Symbol */}
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-16 h-16 bg-white rounded-lg shadow-sm border border-slate-100 flex items-center justify-center text-indigo-600">
+                      <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2">
+                        {currentType.symbol}
+                      </svg>
+                    </div>
+                    <span className="text-xs font-medium text-slate-500">公差符號</span>
+                  </div>
+
+                  {/* Divider */}
+                  <div className="h-12 w-px bg-slate-200"></div>
+
+                  {/* Schematic */}
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-40 h-24 bg-white rounded-lg shadow-sm border border-slate-100 flex items-center justify-center">
+                      <svg viewBox="0 0 200 100" width="100%" height="100%">
+                        <defs>
+                          <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                            <path d="M0,0 L0,6 L9,3 z" fill="gray" />
+                          </marker>
+                        </defs>
+                        {currentType.schematic}
+                      </svg>
+                    </div>
+                    <span className="text-xs font-medium text-slate-500">被測要素定義</span>
+                  </div>
+                </div>
+             </div>
+
+           </div>
+        </div>
+
+        {/* Step 2: Method & Precision */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+           <div className="bg-slate-50 px-6 py-3 border-b border-gray-200 flex items-center gap-2">
+             <Wrench size={18} className="text-indigo-600" />
+             <h2 className="font-bold text-gray-700">加工方法篩選 (影響系統推薦)</h2>
+           </div>
+           <div className="p-6 space-y-6">
+             <div>
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">推薦加工法</label>
+                <div className="flex flex-wrap gap-2">
+                    {availableMethods.map(m => (
+                        <button
+                            key={m.id}
+                            onClick={() => setSelectedMethodId(m.id)}
+                            className={`px-3 py-2 rounded-lg text-sm border transition-all ${
+                                selectedMethodId === m.id
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-md'
+                                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                            }`}
+                        >
+                            {m.name.split(' ')[0]}
+                        </button>
+                    ))}
+                </div>
+             </div>
+             <div>
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">加工精度</label>
+                <div className="flex flex-wrap gap-2">
+                    {PRECISION_OPTIONS.map(p => {
+                        const isAvailable = availablePrecisions.find(ap => ap.id === p.id);
+                        return (
+                            <button
+                                key={p.id}
+                                disabled={!isAvailable}
+                                onClick={() => setSelectedPrecisionId(p.id)}
+                                className={`px-4 py-2 rounded-lg text-sm border font-medium transition-all ${
+                                    !isAvailable 
+                                    ? 'bg-gray-100 text-gray-300 border-gray-100 cursor-not-allowed'
+                                    : selectedPrecisionId === p.id
+                                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-md'
+                                        : 'bg-white text-gray-700 border-gray-200 hover:border-emerald-400 hover:text-emerald-600'
+                                }`}
+                            >
+                                {p.name.split(' ')[0]}
+                            </button>
+                        );
+                    })}
+                </div>
+             </div>
+           </div>
+        </div>
+
+        {/* Step 3: Dual IT Selection */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            {/* Left: System Logic */}
+            <div className="bg-gradient-to-br from-indigo-50 to-white rounded-xl p-6 border border-indigo-100 shadow-sm relative overflow-hidden">
+                <div className="absolute top-0 right-0 bg-indigo-100 text-indigo-600 text-xs font-bold px-3 py-1 rounded-bl-lg">
+                    SYSTEM
+                </div>
+                <h3 className="text-indigo-900 font-bold flex items-center gap-2 mb-2">
+                    <div className="bg-indigo-200 p-1.5 rounded-md"><Database size={16}/></div>
+                    系統推薦 (Reference)
+                </h3>
+                
+                {/* Show User Selection Here */}
+                <div className="flex flex-wrap gap-2 mb-4">
+                   <div className="inline-flex items-center gap-1.5 bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-md text-xs font-bold border border-indigo-200">
+                      <Wrench size={12}/>
+                      {currentMethodName}
+                   </div>
+                   <div className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-md text-xs font-bold border border-emerald-200">
+                      <Target size={12}/>
+                      {currentPrecisionName}
+                   </div>
+                </div>
+
+                <p className="text-sm text-indigo-800/70 mb-4">
+                    {recommendedRange ? (
+                        <span>建議範圍: <span className="font-mono font-bold bg-indigo-100 px-1 rounded">IT{recommendedRange.min} - IT{recommendedRange.max}</span></span>
+                    ) : "請選擇加工條件"}
+                </p>
+
+                <div className="flex flex-wrap gap-1.5">
+                    {[...Array(12).keys()].map(i => i + 1).map(it => {
+                        const isRecommended = recommendedRange && it >= recommendedRange.min && it <= recommendedRange.max;
+                        const isSelected = selectedIT === it;
+                        return (
+                            <button
+                                key={it}
+                                onClick={() => isRecommended && setSelectedIT(it)}
+                                disabled={!isRecommended}
+                                className={`w-10 h-10 rounded-lg font-mono text-sm font-bold flex items-center justify-center transition-all border-2 ${
+                                    isSelected
+                                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg z-10'
+                                    : isRecommended
+                                        ? 'bg-white border-indigo-300 text-indigo-700 hover:bg-indigo-50'
+                                        : 'bg-slate-50 border-transparent text-slate-300 cursor-not-allowed opacity-50'
+                                }`}
+                            >
+                                {it}
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {/* Right: Manual Override */}
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm relative overflow-hidden">
+                 <div className="absolute top-0 right-0 bg-gray-800 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">
+                    MANUAL
+                </div>
+                <h3 className="text-gray-900 font-bold flex items-center gap-2 mb-4">
+                    <div className="bg-gray-200 p-1.5 rounded-md"><Sliders size={16}/></div>
+                    自選公差 (Custom)
+                </h3>
+                <p className="text-sm text-gray-500 mb-4">強制指定等級 (忽略加工能力)</p>
+
+                <div className="relative">
+                    <select 
+                        className="w-full p-3 border-2 border-gray-300 rounded-lg text-xl font-mono font-bold text-gray-800 focus:border-gray-800 focus:ring-0 outline-none bg-gray-50 transition-colors appearance-none cursor-pointer hover:border-gray-400"
+                        value={customIT}
+                        onChange={(e) => setCustomIT(Number(e.target.value))}
+                    >
+                         {[...Array(12).keys()].map(i => i + 1).map(num => (
+                            <option key={num} value={num}>IT {num}</option>
+                        ))}
+                    </select>
+                    <div className="absolute right-4 top-4 pointer-events-none text-gray-400">
+                        <ChevronDown size={20}/>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {/* Result Comparison Card */}
+        <div className="bg-slate-900 rounded-xl text-white shadow-xl overflow-hidden relative">
+             <div className="bg-black/20 p-4 border-b border-white/10 flex justify-between items-center">
+                <h2 className="font-bold flex items-center gap-2 text-emerald-400">
+                    <Scale size={20} />
+                    查表結果對照 (Lookup Result Comparison)
+                </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/10">
+                
+                {/* System Result */}
+                <div className="p-6 space-y-2 relative group">
+                    <div className="absolute top-4 right-4 opacity-20 group-hover:opacity-100 transition-opacity">
+                        <span className="text-xs border border-white/30 px-2 py-1 rounded">推薦值</span>
+                    </div>
+                    <h3 className="text-slate-400 text-xs font-bold uppercase tracking-widest">System (IT {selectedIT})</h3>
+                    
+                    {resultSystem !== null ? (
+                        <div className="flex items-baseline gap-2">
+                            <span className="text-4xl font-mono font-bold text-emerald-400">
+                                {resultSystem}
+                            </span>
+                            <span className="text-lg text-slate-400">μm</span>
+                        </div>
+                    ) : (
+                         <div className="text-xl font-mono text-slate-600 mt-2">
+                            {isOutOfRange || dimension <= 0 ? "Out of Range" : "No Data"}
+                        </div>
+                    )}
+                    {resultSystem !== null && (
+                        <div className="text-slate-500 text-sm font-mono">
+                            = {(resultSystem / 1000).toFixed(4)} mm
+                        </div>
+                    )}
+                </div>
+
+                {/* Custom Result */}
+                <div className="p-6 space-y-2 bg-white/5 relative group">
+                    
+                    {/* Fixed Position Badge for Diff Status - Moved to Bottom Right */}
+                    {diffStatus.type !== 'neutral' && diffStatus.type !== 'equal' && (
+                        <div className={`absolute bottom-4 right-4 text-xs px-2 py-1 rounded border flex items-center gap-1 transition-colors ${diffStatus.color}`}>
+                             {diffStatus.type === 'stricter' ? <AlertTriangle size={10} /> : <CheckCircle size={10} />}
+                            {diffStatus.text}
+                        </div>
+                    )}
+
+                    <div className="absolute top-4 right-4 opacity-20 group-hover:opacity-100 transition-opacity">
+                        <span className="text-xs border border-amber-500/50 text-amber-500 px-2 py-1 rounded">自選值</span>
+                    </div>
+
+                    <h3 className="text-amber-500/80 text-xs font-bold uppercase tracking-widest">Custom (IT {customIT})</h3>
+                    
+                     {resultCustom !== null ? (
+                        <div className="flex items-baseline gap-2">
+                            <span className={`text-4xl font-mono font-bold ${resultCustom !== resultSystem ? 'text-amber-400' : 'text-white'}`}>
+                                {resultCustom}
+                            </span>
+                            <span className="text-lg text-slate-400">μm</span>
+                        </div>
+                    ) : (
+                         <div className="text-xl font-mono text-slate-600 mt-2">
+                            {isOutOfRange || dimension <= 0 ? "Out of Range" : "No Data"}
+                        </div>
+                    )}
+
+                    {/* Static placeholder to maintain layout consistency if needed, though header space is reserved */}
+                    {resultCustom !== null && (
+                        <div className="text-slate-500 text-sm font-mono mt-1">
+                            = {(resultCustom / 1000).toFixed(4)} mm
+                        </div>
+                    )}
+                </div>
+
+            </div>
+        </div>
+
+      </div>
+    </div>
+  );
+};
+
+export default App;
