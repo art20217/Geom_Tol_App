@@ -7,6 +7,7 @@ import DimensionSection from './components/DimensionSection';
 import MethodSection from './components/MethodSection';
 import ITSelection from './components/ITSelection';
 import ResultCompare from './components/ResultCompare';
+import KnowledgeCard from './components/KnowledgeCard';
 import { useToleranceQuery } from './hooks/useToleranceQuery';
 
 const App = () => {
@@ -70,6 +71,9 @@ const App = () => {
                     dimension={q.dimension}
                     isOutOfRange={q.isOutOfRange}
                 />
+
+                {/* Knowledge Card */}
+                <KnowledgeCard currentType={q.currentType} />
 
             </div>
 
