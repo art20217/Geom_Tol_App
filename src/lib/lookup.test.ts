@@ -37,7 +37,7 @@ describe('lookupTolerance', () => {
     it('尺寸超範圍回傳 null', () => {
         expect(lookupTolerance(TABLE_4_6, 999, 7)).toBeNull();
     });
-    it('表 4-8 IT4 末格為暫修值 20（原始碼 30 疑似抄錄錯誤，待校驗）', () => {
+    it('表 4-8 IT4 末格為勘誤值 20（原書印 30，已確認為誤植，見 DATA_SOURCES.md）', () => {
         expect(lookupTolerance(TABLE_4_8, 2000, 4)).toBe(20);
     });
 });
