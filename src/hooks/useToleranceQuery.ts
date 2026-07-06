@@ -2,8 +2,9 @@ import { useState, useEffect, useMemo } from 'react';
 import { TOLERANCE_TYPES } from '../data/toleranceTypes';
 import { METHODS, PRECISION_OPTIONS, CAPABILITY_MAP, PrecisionId } from '../data/capabilityMap';
 import { lookupTolerance } from '../lib/lookup';
+import { findCapabilityCombo } from '../lib/capability';
 
-/** 專家查表模式的完整狀態與衍生結果 */
+/** 直接查表模式的完整狀態與衍生結果 */
 export function useToleranceQuery() {
     const [selectedTypeId, setSelectedTypeId] = useState(TOLERANCE_TYPES[0].id);
     const [dimension, setDimension] = useState('');
@@ -49,11 +50,13 @@ export function useToleranceQuery() {
         return { min: data[0], max: data[1], typical: data[2] };
     }, [currentType, selectedMethodId, selectedPrecisionId]);
 
+    // 加工條件變更時，僅在目前選擇的 IT 落到建議範圍外才重設為典型值，
+    // 保留使用者（或帶入查表）在範圍內的選擇。
     useEffect(() => {
-        if (recommendedRange) {
+        if (recommendedRange && (selectedIT < recommendedRange.min || selectedIT > recommendedRange.max)) {
             setSelectedIT(recommendedRange.typical);
         }
-    }, [recommendedRange]);
+    }, [recommendedRange, selectedIT]);
 
     const resultSystem = useMemo(() => {
         const d = parseFloat(dimension);
@@ -74,7 +77,26 @@ export function useToleranceQuery() {
         return d > max;
     }, [dimension, currentType]);
 
+    /**
+     * 帶入查表：套用推薦的公差類型 / IT / 尺寸，並自動選擇
+     * 建議範圍涵蓋該 IT 的加工法 × 精度組合，讓系統推薦欄與推薦結果對齊。
+     */
+    const applyRecommendation = (typeId: string, it: number, dim: string) => {
+        const type = TOLERANCE_TYPES.find(t => t.id === typeId);
+        if (!type) return;
+        setSelectedTypeId(typeId);
+        setCustomIT(it);
+        if (dim !== '') setDimension(dim);
+        const combo = findCapabilityCombo(type.methodTable, it);
+        if (combo) {
+            setSelectedMethodId(combo.methodId);
+            setSelectedPrecisionId(combo.precisionId);
+        }
+        setSelectedIT(it);
+    };
+
     return {
+        applyRecommendation,
         selectedTypeId, setSelectedTypeId,
         dimension, setDimension,
         selectedMethodId, setSelectedMethodId,

@@ -1,4 +1,6 @@
-import { Scale, ArrowRight, AlertTriangle, CheckCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Scale, ArrowRight, AlertTriangle, CheckCircle, Copy, Check } from 'lucide-react';
+import { copyText } from '../lib/clipboard';
 
 interface Props {
     resultSystem: number | null;
@@ -7,9 +9,16 @@ interface Props {
     customIT: number;
     dimension: string;
     isOutOfRange: boolean;
+    typeName: string;
+    methodName: string;
+    precisionName: string;
 }
 
-const ResultCompare = ({ resultSystem, resultCustom, selectedIT, customIT, dimension, isOutOfRange }: Props) => {
+const ResultCompare = ({
+    resultSystem, resultCustom, selectedIT, customIT, dimension, isOutOfRange,
+    typeName, methodName, precisionName,
+}: Props) => {
+    const [copied, setCopied] = useState(false);
 
     const getDiffStatus = () => {
         if (!resultSystem || !resultCustom) return { type: 'neutral', text: '自選值', color: 'bg-white/10 text-slate-300 border-white/20' };
@@ -25,6 +34,27 @@ const ResultCompare = ({ resultSystem, resultCustom, selectedIT, customIT, dimen
     const diffStatus = getDiffStatus();
     const emptyText = isOutOfRange || Number(dimension) <= 0 ? "Out of Range" : "No Data";
 
+    const buildRecord = () => {
+        const lines: string[] = [];
+        lines.push('【幾何公差查表紀錄】' + new Date().toISOString().slice(0, 10));
+        lines.push(`條件：公差類型=${typeName}｜被測尺寸=${dimension !== '' ? `${dimension} mm` : '未輸入'}｜加工法=${methodName}｜加工精度=${precisionName}`);
+        lines.push(`系統推薦：IT${selectedIT} ＝ ${resultSystem !== null ? `${resultSystem} μm（${(resultSystem / 1000).toFixed(4)} mm）` : '無資料'}`);
+        let customLine = `自選等級：IT${customIT} ＝ ${resultCustom !== null ? `${resultCustom} μm（${(resultCustom / 1000).toFixed(4)} mm）` : '無資料'}`;
+        if (diffStatus.type === 'stricter' || diffStatus.type === 'looser' || diffStatus.type === 'equal') {
+            customLine += `｜與推薦比較：${diffStatus.text}`;
+        }
+        lines.push(customLine);
+        lines.push('（資料依據：表 4-5~4-13，CNS/ISO 體系；參考值，設計責任由使用者承擔）');
+        return lines.join('\n');
+    };
+
+    const handleCopy = async () => {
+        if (await copyText(buildRecord())) {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        }
+    };
+
     return (
         <div className="bg-gray-800 rounded-xl shadow-xl overflow-hidden relative border border-gray-700">
             <div className="bg-gray-900/80 p-4 border-b border-gray-700 flex justify-between items-center">
@@ -32,7 +62,19 @@ const ResultCompare = ({ resultSystem, resultCustom, selectedIT, customIT, dimen
                     <Scale size={20} />
                     查表結果對照
                 </h2>
-                <span className="text-xs text-gray-500 font-mono">UNIT: MICRON (μm)</span>
+                <div className="flex items-center gap-3">
+                    <span className="text-xs text-gray-500 font-mono hidden sm:inline">UNIT: MICRON (μm)</span>
+                    <button
+                        onClick={handleCopy}
+                        className={`px-3 py-1.5 rounded-lg text-xs border font-bold transition-all flex items-center gap-1.5 ${copied
+                            ? 'bg-emerald-600 text-white border-emerald-500'
+                            : 'bg-gray-700 text-gray-300 border-gray-600 hover:bg-gray-600 hover:text-white'
+                            }`}
+                    >
+                        {copied ? <Check size={13} /> : <Copy size={13} />}
+                        {copied ? '已複製' : '複製紀錄'}
+                    </button>
+                </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/5">
