@@ -18,11 +18,9 @@ const App = () => {
     const [mode, setMode] = useState<Mode>('wizard');
     const q = useToleranceQuery();
 
-    // 情境推薦 →「帶入查表」：類型與尺寸帶入，IT 帶入自選欄（不受加工能力篩選限制）
+    // 應用場合 →「帶入查表」：套用類型/IT/尺寸並自動對齊加工法與精度
     const handleApply = (typeId: string, it: number, dimension: string) => {
-        q.setSelectedTypeId(typeId);
-        q.setCustomIT(it);
-        if (dimension !== '') q.setDimension(dimension);
+        q.applyRecommendation(typeId, it, dimension);
         setMode('expert');
     };
 
@@ -41,7 +39,7 @@ const App = () => {
                             : 'text-gray-400 hover:text-white hover:bg-gray-700/50'
                             }`}
                     >
-                        <Sparkles size={15} /> 情境推薦
+                        <Sparkles size={15} /> 應用場合
                     </button>
                     <button
                         onClick={() => setMode('expert')}
@@ -50,7 +48,7 @@ const App = () => {
                             : 'text-gray-400 hover:text-white hover:bg-gray-700/50'
                             }`}
                     >
-                        <Table size={15} /> 專家查表
+                        <Table size={15} /> 直接查表
                     </button>
                 </div>
             </div>
@@ -111,6 +109,9 @@ const App = () => {
                             customIT={q.customIT}
                             dimension={q.dimension}
                             isOutOfRange={q.isOutOfRange}
+                            typeName={q.currentType.name}
+                            methodName={q.currentMethodName}
+                            precisionName={q.currentPrecisionName}
                         />
 
                         {/* Knowledge Card */}

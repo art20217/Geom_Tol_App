@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
-import { ClipboardList, Sparkles, ArrowRight, Lightbulb, Info, Repeat } from 'lucide-react';
+import { ClipboardList, Sparkles, ArrowRight, Lightbulb, Info, Repeat, Copy, Check } from 'lucide-react';
 import {
     FUNCTIONAL_USES, FIT_TYPES, PRODUCTIONS, PRECISION_LEVELS,
     PartConditions, FunctionalUseId, FitTypeId, ProductionId, PrecisionLevelId,
 } from '../data/recommendationRules';
 import { recommend } from '../lib/recommend';
+import { copyText } from '../lib/clipboard';
 
 interface Props {
-    /** 帶入專家查表：公差類型、IT 等級、尺寸字串 */
+    /** 帶入直接查表：公差類型、IT 等級、尺寸字串 */
     onApply: (typeId: string, it: number, dimension: string) => void;
 }
 
@@ -55,6 +56,43 @@ const RecommendWizard = ({ onApply }: Props) => {
     );
 
     const useHint = FUNCTIONAL_USES.find(u => u.id === functionalUse)?.hint;
+    const [copied, setCopied] = useState(false);
+
+    const buildRecord = () => {
+        const useName = FUNCTIONAL_USES.find(u => u.id === functionalUse)?.name ?? '';
+        const fitName = FIT_TYPES.find(f => f.id === fitType)?.name ?? '';
+        const prodName = PRODUCTIONS.find(p => p.id === production)?.name ?? '';
+        const precName = PRECISION_LEVELS.find(p => p.id === precisionLevel)?.name ?? '';
+        const dimText = !isNaN(dim) && dim > 0 ? `${dim} mm` : '未輸入';
+        const lines: string[] = [];
+        lines.push('【幾何公差推薦紀錄】' + new Date().toISOString().slice(0, 10));
+        lines.push(`條件：功能用途=${useName}｜配合=${fitName}｜互換性=${interchangeable ? '需要' : '不需'}｜產量=${prodName}｜精度需求=${precName}｜被測尺寸=${dimText}`);
+        lines.push('推薦公差：');
+        output.results.forEach((r, i) => {
+            const um = r.valueMin !== null && r.valueMax !== null
+                ? `＝${r.valueMin === r.valueMax ? r.valueMin : `${r.valueMin}~${r.valueMax}`} μm`
+                : '';
+            lines.push(`${i + 1}. ${r.typeName}：IT${r.itMin}${r.itMax !== r.itMin ? `~IT${r.itMax}` : ''} ${um}`);
+            r.reasons.forEach(reason => lines.push(`   - ${reason}`));
+        });
+        if (output.keyPoints.length) {
+            lines.push('設計要點：');
+            output.keyPoints.forEach(kp => lines.push(`- ${kp}`));
+        }
+        if (output.notes.length) {
+            lines.push('附註：');
+            output.notes.forEach(n => lines.push(`- ${n}`));
+        }
+        lines.push('（資料依據：表 4-5~4-13，CNS/ISO 體系；參考值，設計責任由使用者承擔）');
+        return lines.join('\n');
+    };
+
+    const handleCopy = async () => {
+        if (await copyText(buildRecord())) {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        }
+    };
 
     return (
         <div className="grid gap-6">
@@ -125,7 +163,19 @@ const RecommendWizard = ({ onApply }: Props) => {
                         <Sparkles size={20} />
                         推薦公差
                     </h2>
-                    <span className="text-xs text-gray-500 font-mono">依規則查表，非 AI 生成</span>
+                    <div className="flex items-center gap-3">
+                        <span className="text-xs text-gray-500 font-mono hidden sm:inline">依規則查表，非 AI 生成</span>
+                        <button
+                            onClick={handleCopy}
+                            className={`px-3 py-1.5 rounded-lg text-xs border font-bold transition-all flex items-center gap-1.5 ${copied
+                                ? 'bg-emerald-600 text-white border-emerald-500'
+                                : 'bg-gray-700 text-gray-300 border-gray-600 hover:bg-gray-600 hover:text-white'
+                                }`}
+                        >
+                            {copied ? <Check size={13} /> : <Copy size={13} />}
+                            {copied ? '已複製' : '複製紀錄'}
+                        </button>
+                    </div>
                 </div>
 
                 <div className="p-6 space-y-4">
